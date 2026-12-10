@@ -131,6 +131,7 @@ button:hover,.btn:hover{border-color:var(--hot);box-shadow:0 0 0 3px rgba(255,18
 </section>
 
 <details class="card" id="lydet" style="margin-top:14px" hidden><summary style="cursor:pointer">Lyrics (optional)</summary><p style="margin:8px 0">Paste plain lyrics (spread evenly over the song) or LRC lines like [01:23.40] text for exact timing. They show while you sing and in the saved video.</p><textarea id="lyt" rows="6" style="width:100%;font:inherit;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:8px"></textarea></details>
+<p id="ver" style="text-align:center;font-size:.8rem;margin-top:26px">3AM Karaoke · build 5</p>
 <dialog id="dlg"><h2>How this works</h2>
  <ol><li><b>Headphones on.</b> Wired is best.</li><li><b>Pick a song.</b> Upload an instrumental or share a tab.</li><li><b>Hit record.</b> Sing for up to 5 minutes.</li><li><b>Fix it, save it.</b> Re-record any part, then download.</li></ol>
  <p>Everything stays on your device. Nothing is uploaded.</p><p><b>Shortcuts</b> on the edit screen: Space plays, ← and → jump 5 s, L loops, O compares with your original voice, [ and ] set the trim.</p><button class="hot" id="ok">Got it</button></dialog>
@@ -170,20 +171,22 @@ $('#back').onclick=()=>{stopMeter();go(1)};
 
 // --- mic test
 async function getMic(video){if(mic&&(!video||mic.getVideoTracks().length))return mic;if(mic)mic.getTracks().forEach(t=>t.stop());
- mic=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false},video:video?{facingMode:'user'}:false});return mic}
+ const nd=navigator.mediaDevices;try{mic=await nd.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false},video:video?{facingMode:'user'}:false})}catch(e){if(e&&e.name==='OverconstrainedError')mic=await nd.getUserMedia({audio:true,video:!!video});else throw e}return mic}
 let RP=0,FREE=false;
 function pcmRec(src){const sp=ctx.createScriptProcessor(4096,1,1),z=ctx.createGain(),bufs=[];let n=0;RP=0;z.gain.value=0;
  sp.onaudioprocess=e=>{const d=e.inputBuffer.getChannelData(0);bufs.push(new Float32Array(d));n+=d.length;for(let i=0;i<d.length;i+=4){const v=Math.abs(d[i]);if(v>RP)RP=v}};
  src.connect(sp);sp.connect(z);z.connect(ctx.destination);
  return{stop(lead){try{src.disconnect(sp)}catch{}try{sp.disconnect();z.disconnect()}catch{}sp.onaudioprocess=null;const sr=ctx.sampleRate,k0=Math.min(n-1,Math.round(lead*sr)),b=ctx.createBuffer(1,Math.max(1,n-k0),sr),o=b.getChannelData(0);let k=-k0;for(const x of bufs){if(k+x.length>0)o.set(k<0?x.subarray(-k):x,Math.max(0,k));k+=x.length}return b}}}
 $('#free').onclick=()=>{A();music=null;tabS=null;voice=null;FREE=true;$('#sname').textContent='Voice only';$('#shint').textContent='No backing track. Hit record, speak or sing, and press Stop when you’re done.';$('#keyrow').hidden=true;setKey(0);go(2);say('')};
+function micErr(e){const n=e&&e.name;return !navigator.mediaDevices?'This page needs https (or localhost) to use the mic. Open it from your GitHub Pages link, not as a local file.':n==='NotAllowedError'||n==='SecurityError'?'The browser blocked the mic. Click the lock icon by the address bar, allow Microphone, then reload the page.':n==='NotFoundError'?'No microphone was found. Plug one in or check your system sound settings.':n==='NotReadableError'?'Another app is using the mic. Close it and try again.':'Mic problem: '+(n||e)}
+addEventListener('error',e=>say('Something went wrong: '+e.message));addEventListener('unhandledrejection',e=>say('Something went wrong: '+((e.reason&&e.reason.message)||e.reason)));
 function stopMeter(){meterOn=false;$('#test').textContent='Test mic';$('#lvl').style.width='0';$('#note').textContent='–'}
 function meter(src){meterOn=true;an=ctx.createAnalyser();an.fftSize=2048;src.connect(an);const d=new Float32Array(2048),N='C C# D D# E F F# G G# A A# B'.split(' ');let k=0;(function f(){if(!meterOn)return;an.getFloatTimeDomainData(d);let m=0,e=0;for(let i=0;i<2048;i++){const v=d[i];m=Math.max(m,Math.abs(v));e+=v*v}$('#lvl').style.width=Math.min(100,m*150)+'%';
  if(k++%3===0){let nt='–';if(e/2048>2e-4){let b=0,bl=0;const lo=Math.floor(ctx.sampleRate/1000),hi=Math.floor(ctx.sampleRate/80);for(let l=lo;l<hi;l++){let s=0;for(let i=0;i<1024;i+=2)s+=d[i]*d[i+l];if(s>b){b=s;bl=l}}if(bl){const mi=Math.round(69+12*Math.log2(ctx.sampleRate/bl/440));nt=N[(mi%12+12)%12]+(Math.floor(mi/12)-1)}}$('#note').textContent=nt}
  if(recOn){const el=ctx.currentTime-recT0;$('#msg').textContent='Recording '+fmt(Math.max(0,el))+(el>3&&RP<.004?'. No mic signal yet. Check your input device.':'');const q=lyr(recFrom+ctx.currentTime-recT0,music?music.duration:240);$('#l1').textContent=q[0];$('#l2').textContent=q[1]}
  requestAnimationFrame(f)})()}
 $('#test').onclick=async()=>{if(meterOn)return stopMeter();
- try{await getMic(false);A();await ctx.resume()}catch{say('Microphone access was blocked. Allow it in your browser’s address bar and try again.');return}
+ try{await getMic(false);A();await ctx.resume()}catch(e){say(micErr(e));return}
  meter(ctx.createMediaStreamSource(new MediaStream(mic.getAudioTracks())));$('#test').textContent='Stop test';say('Say something. The bar should move without hitting the end.');
  };
 
@@ -192,7 +195,7 @@ function take(from){return take0(from).catch(e=>{busy=false;recOn=false;stopMete
 async function take0(from){if(busy)return;
  if(tabS&&from==null&&tabS.getAudioTracks()[0].readyState!=='live'){say('Tab sharing stopped. Share the tab again.');tabS=null;go(1);return}
  busy=true;
- try{A();await ctx.resume();stopMeter();await getMic(from==null&&$('#cam').checked)}catch{say('Microphone access was blocked. Allow it and try again.');busy=false;return}
+ try{A();await ctx.resume();stopMeter();say('Asking for your mic… tap Allow if your browser asks.');await getMic(from==null&&$('#cam').checked);say('')}catch(e){say(micErr(e));busy=false;return}
  halt();if(from!=null)go(2);if(music&&KEY){say('Shifting key…');await new Promise(r=>setTimeout(r,40));sh(music,KEY)}
  say('');const ov=$('#count');ov.hidden=false;for(const n of [3,2,1]){ov.textContent=n;await new Promise(r=>setTimeout(r,800))}ov.hidden=true;
  const aud=new MediaStream(mic.getAudioTracks());
