@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>3AM Karaoke</title>
+<meta name="claude:search" content="A private, browser-only karaoke studio. Load a backing track by upload or by sharing a tab with audio, sing with live reverb, see lyrics and your live note, re-record any part with undo, shift the song key or voice pitch, apply vocal presets (radio, pop star, lo-fi, stadium), and fine-tune with bass, reverb, thickness, noise gate, fades and trim, loop sections, compare against the original voice, export landscape, vertical or square videos with a caption, and save voice-only or backing-track WAV stems, fine-tune timing, volume and effects, then save a video or WAV. Record over a backing track or voice-only with no song. Made for late-night singing, the 3AM kind.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@700;800&family=Outfit:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#171020;--panel:#231a30;--ink:#f6ecf7;--mute:#a899b5;--hot:#ff6fae;--on:#1a1322;--line:#3a2b4c;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:light){:root:not([data-theme="dark"]){--bg:#fbf3fb;--panel:#f1e3f2;--ink:#2a1a35;--mute:#6a5778;--hot:#c2307a;--on:#fff;--line:#dcc6df}}
+:root[data-theme="dark"]{--bg:#171020;--panel:#231a30;--ink:#f6ecf7;--mute:#a899b5;--hot:#ff6fae;--on:#1a1322;--line:#3a2b4c}
+*{box-sizing:border-box}html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 "Bricolage Grotesque",system-ui,sans-serif;min-height:100vh;padding:20px 16px 60px}
+main{max-width:600px;margin:0 auto}
+header{display:flex;justify-content:space-between;align-items:center}
+h1{font-size:1.9rem;font-weight:800;letter-spacing:-.03em;margin:0}
+h2{font-size:1.25rem;margin:0 0 4px}
+p{margin:0 0 14px;color:var(--mute)}
+#steps{display:flex;gap:6px;list-style:none;padding:0;margin:14px 0}
+#steps li{flex:1;text-align:center;font-size:.85rem;padding:6px 4px;border-radius:999px;border:1px solid var(--line);color:var(--mute)}
+#steps li[aria-current]{background:var(--hot);color:var(--on);border-color:var(--hot);font-weight:600}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:18px}
+button,.btn{font:inherit;color:var(--ink);background:transparent;border:1px solid var(--line);border-radius:999px;padding:9px 16px;cursor:pointer;display:inline-block}
+button:hover,.btn:hover{border-color:var(--hot)}
+button.hot{background:var(--hot);color:var(--on);border-color:var(--hot);font-weight:600}
+button:focus-visible,.btn:focus-within,input:focus-visible,select:focus-visible{outline:2px solid var(--hot);outline-offset:2px}
+button:disabled{opacity:.45;cursor:default}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:10px 0}
+label{display:flex;gap:8px;align-items:center;color:var(--mute);font-size:.92rem}
+select{font:inherit;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:5px 8px}
+.pick{display:grid;gap:10px}.pick .btn{padding:16px;border-radius:16px;text-align:left}.pick b{display:block;color:var(--ink)}.pick span{color:var(--mute);font-size:.88rem}
+#drop.over{outline:2px dashed var(--hot);outline-offset:4px}
+.sl{display:grid;grid-template-columns:104px 1fr 62px;gap:8px;align-items:center;margin:6px 0;font-size:.9rem;color:var(--mute)}
+input[type=range]{width:100%;accent-color:var(--hot)}
+.meter{height:8px;border-radius:9px;background:var(--bg);overflow:hidden;flex:1;min-width:90px}.meter i{display:block;height:100%;width:0;background:var(--hot)}
+#rec{width:84px;height:84px;border-radius:50%;padding:0;background:var(--hot);border:0;font-weight:800;color:var(--on)}
+#stop{background:var(--hot);color:var(--on);border-color:var(--hot);font-weight:600;padding:16px 28px}
+canvas{width:100%;display:block;border-radius:14px}
+#cv{aspect-ratio:16/9;background:#000}#wf{height:92px;background:var(--bg);cursor:pointer;touch-action:none;margin:10px 0 4px}
+#count{position:fixed;inset:0;display:grid;place-items:center;background:rgba(10,5,16,.8);font-size:9rem;font-weight:800;color:#ff6fae;z-index:9}
+#msg{min-height:1.6em;color:var(--hot);margin:10px 2px}
+dialog{background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:20px;max-width:420px}
+dialog::backdrop{background:rgba(10,5,16,.7)}dialog ol{padding-left:20px;line-height:1.8}
+[hidden]{display:none!important}
+:root{--bg:#0b0a14;--panel:rgba(255,255,255,.065);--ink:#f5f2ff;--mute:#aba5c9;--hot:#ff5fa8;--hot2:#ff9a6b;--cy:#5de6ff;--on:#12061f;--line:rgba(255,255,255,.13)}
+@media (prefers-color-scheme:light){:root:not([data-theme="dark"]){--bg:#f7f3ff;--panel:rgba(255,255,255,.72);--ink:#1d1236;--mute:#675f86;--hot:#d62f84;--hot2:#e5532a;--cy:#0a7fa3;--on:#fff;--line:rgba(60,30,120,.16)}}
+:root[data-theme="dark"]{--bg:#0b0a14;--panel:rgba(255,255,255,.065);--ink:#f5f2ff;--mute:#aba5c9;--hot:#ff5fa8;--hot2:#ff9a6b;--cy:#5de6ff;--on:#12061f;--line:rgba(255,255,255,.13)}
+body{font:16px/1.5 Outfit,system-ui,sans-serif;background:radial-gradient(60% 45% at 12% -5%,rgba(124,92,255,.38),transparent 65%),radial-gradient(45% 40% at 105% 15%,rgba(255,95,168,.28),transparent 65%),radial-gradient(60% 45% at 50% 108%,rgba(93,230,255,.2),transparent 65%),var(--bg);background-attachment:fixed}
+h1,h2,#steps li,.btn b{font-family:Syne,Outfit,sans-serif}
+h1{font-size:2.3rem;letter-spacing:-.04em;line-height:1.1;background:linear-gradient(95deg,var(--ink),var(--hot) 60%,var(--hot2));-webkit-background-clip:text;background-clip:text;color:transparent}
+.tag{margin:4px 0 0;font-size:.95rem}
+.card{-webkit-backdrop-filter:blur(20px) saturate(1.4);backdrop-filter:blur(20px) saturate(1.4);border-radius:26px;padding:22px;margin-top:14px;box-shadow:0 24px 70px rgba(0,0,0,.28),inset 0 1px 0 rgba(255,255,255,.12)}
+#steps li{background:var(--panel)}
+#steps li[aria-current]{background:linear-gradient(120deg,var(--hot),var(--hot2));color:var(--on);box-shadow:0 6px 24px -6px var(--hot)}
+button.hot,#rec,#stop{background:linear-gradient(120deg,var(--hot),var(--hot2));border:0;color:var(--on);font-weight:600;box-shadow:0 8px 28px -8px var(--hot)}
+#rec{font-family:Syne,sans-serif;font-weight:800;letter-spacing:.04em;width:92px;height:92px;box-shadow:0 0 0 8px rgba(255,95,168,.16),0 12px 40px -6px var(--hot)}
+#stop::before{content:"";display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--on);margin-right:10px;animation:blink 1s infinite}
+@keyframes blink{50%{opacity:.25}}
+@media (prefers-reduced-motion:reduce){#stop::before{animation:none}}
+button:hover,.btn:hover{border-color:var(--hot);box-shadow:0 0 0 3px rgba(255,95,168,.14)}
+.meter i{background:linear-gradient(90deg,var(--cy),var(--hot))}
+#note{color:var(--cy);font-family:Syne,sans-serif}#msg{color:var(--cy)}
+#wf{background:rgba(0,0,0,.28)}#cv{box-shadow:0 18px 50px -14px rgba(0,0,0,.6)}
+#count{font-family:Syne,sans-serif;background:rgba(8,5,18,.82);color:var(--hot)}
+dialog{background:var(--bg)}
+/* 3AM theme: midnight navy, moonlight blue, warm lamp amber */
+:root,:root[data-theme="dark"]{--bg:#070914;--panel:rgba(255,255,255,.06);--ink:#eef1ff;--mute:#9aa3c7;--hot:#ffb454;--hot2:#ff7a59;--cy:#7fd1ff;--on:#1a0e05;--line:rgba(180,200,255,.14)}
+@media (prefers-color-scheme:light){:root:not([data-theme="dark"]){--bg:#f4f6ff;--panel:rgba(255,255,255,.75);--ink:#141a3a;--mute:#5a6285;--hot:#c75a00;--hot2:#d6336c;--cy:#0a6fa3;--on:#fff;--line:rgba(30,40,110,.16)}}
+body{background:radial-gradient(60% 45% at 12% -5%,rgba(70,90,255,.4),transparent 65%),radial-gradient(45% 40% at 105% 15%,rgba(255,170,80,.22),transparent 65%),radial-gradient(60% 45% at 50% 108%,rgba(90,160,255,.2),transparent 65%),var(--bg);background-attachment:fixed}
+#rec{box-shadow:0 0 0 8px rgba(255,180,84,.18),0 12px 40px -6px var(--hot)}
+button:hover,.btn:hover{border-color:var(--hot);box-shadow:0 0 0 3px rgba(255,180,84,.16)}
+</style></head>
+<body><main id="drop">
+<header><h1>3AM Karaoke</h1><button id="help">How it works</button></header>
+<p class="tag">Sing like it’s 3AM and nobody’s listening. 100% private.</p>
+<ol id="steps"><li aria-current>Pick a song</li><li>Record</li><li>Fix &amp; save</li></ol>
+<div id="msg" role="status" aria-live="polite"></div>
+
+<section class="card" id="p1">
+ <h2>What are you singing over?</h2><p>Put on headphones first. Wired is best, because Bluetooth adds delay.</p>
+ <div class="pick">
+  <label class="btn"><b>Upload an instrumental</b><span>MP3, WAV, M4A. You can also drop a file anywhere on this page.</span><input id="file" type="file" accept="audio/*" hidden></label>
+  <button id="free" style="text-align:left;border-radius:16px;padding:16px"><b>Record without a song</b><br><span style="color:var(--mute);font-size:.88rem">Voice only: covers, voiceovers, a cappella. All the editing tools still work.</span></button>
+  <button id="tab" style="text-align:left;border-radius:16px;padding:16px"><b>Share a tab with audio</b><br><span style="color:var(--mute);font-size:.88rem">Search “song name karaoke” on YouTube, open it in another tab, then share that tab and tick “share tab audio”.</span></button>
+ </div>
+</section>
+
+<section class="card" id="p2" hidden>
+ <h2 id="sname">Ready</h2><p id="shint"></p>
+ <div class="row"><button id="test">Test mic</button><div class="meter"><i id="lvl"></i></div><b id="note" title="Approximate note you’re singing" style="min-width:3em;text-align:center">–</b></div>
+ <div class="row">
+  <label>Hear <select id="hear"><option value="voice">Voice</option><option value="music">Music</option><option value="both" selected>Both</option></select></label>
+  <label>Room <select id="rv1"></select></label>
+  <label><input type="checkbox" id="cp1" checked> Compression</label>
+  <label><input type="checkbox" id="cam"> Camera</label><label id="keyrow">Key <input type="range" id="key2" min="-6" max="6" step="1" value="0" style="width:120px"> <b id="keyo2">±0 st</b></label>
+ </div>
+ <p style="margin:0">You can change all of this after the take too.</p>
+ <div id="ly" style="text-align:center;min-height:3.6em;margin:12px 0;font-size:1.2rem"><b id="l1"></b><br><small id="l2" style="color:var(--mute)"></small></div>
+ <div class="row" style="justify-content:center;margin:18px 0 6px"><button id="rec" aria-label="Record">REC</button><button id="stop" hidden>Stop</button></div>
+ <div class="row" style="justify-content:center"><button id="back">Change song</button></div>
+</section>
+
+<section class="card" id="p3" hidden>
+ <canvas id="cv" width="640" height="360"></canvas><video id="vid" playsinline muted hidden></video>
+ <canvas id="wf" aria-label="Waveform. Click to move the playhead"></canvas>
+ <div class="row"><button class="hot" id="play">Play</button><button id="ab" title="Compare with your untouched voice (O)">Hear original</button><span id="time" style="color:var(--mute);font-variant-numeric:tabular-nums">0:00 / 0:00</span></div>
+ <div class="row"><button id="rr">Re-record from here</button><button id="rr3">Back 3 s &amp; re-record</button><button id="ts1">Trim start here</button><button id="te1">Trim end here</button></div>
+ <h2 style="margin:12px 0 0">Vocal presets</h2><div class="row" id="chips"></div>
+ <div class="sl"><span>Voice volume</span><input type="range" id="vv" min="0" max="3" step=".01" value="1"><b id="vvo">100%</b></div>
+ <div class="sl"><span>Music volume</span><input type="range" id="mv" min="0" max="2" step=".01" value="1"><b id="mvo">100%</b></div>
+ <div class="sl"><span>Voice timing</span><input type="range" id="off" min="-500" max="500" step="5" value="0"><b id="offo">0 ms</b></div>
+ <p style="margin:0">Voice late? Slide earlier. Voice rushing? Slide later.</p>
+ <details open style="margin-top:8px"><summary style="cursor:pointer;color:var(--mute)">Advanced editing</summary>
+ <div class="sl"><span>Echo</span><input type="range" id="ec" min="0" max=".6" step=".01" value="0"><b id="eco">0%</b></div>
+ <div class="sl"><span>Brightness</span><input type="range" id="br" min="-8" max="8" step="1" value="0"><b id="bro">0 dB</b></div>
+ <div class="sl"><span>Music key</span><input type="range" id="key3" min="-6" max="6" step="1" value="0"><b id="keyo3">±0 st</b></div>
+ <div class="sl"><span>Voice pitch</span><input type="range" id="vp3" min="-12" max="12" step="1" value="0"><b id="vpo3">±0 st</b></div>
+ <p style="margin:0">Key moves the backing track to fit your range. Voice pitch is for effects: +7 is chipmunk, −5 is movie-trailer deep.</p>
+ <div class="sl"><span>Bass</span><input type="range" id="bs" min="-8" max="8" step="1" value="0"><b id="bso">0 dB</b></div>
+ <div class="sl"><span>Reverb amount</span><input type="range" id="rva" min="0" max="2" step=".05" value="1"><b id="rvao">100%</b></div>
+ <div class="sl"><span>Thickness</span><input type="range" id="dbl" min="0" max=".8" step=".05" value="0"><b id="dblo">0%</b></div>
+ <div class="sl"><span>Noise gate</span><input type="range" id="gt" min="0" max="10" step="1" value="0"><b id="gto">Off</b></div>
+ <div class="sl"><span>Fade in</span><input type="range" id="fi" min="0" max="5" step=".5" value="0"><b id="fio">0 s</b></div>
+ <div class="sl"><span>Fade out</span><input type="range" id="fo" min="0" max="10" step=".5" value="0"><b id="foo">0 s</b></div>
+ <div class="sl"><span>Trim start</span><input type="range" id="ts" min="0" max="100" step=".1" value="0"><b id="tso">0:00</b></div>
+ <div class="sl"><span>Trim end</span><input type="range" id="te" min="0" max="100" step=".1" value="100"><b id="teo">end</b></div>
+ <p style="margin:0">Noise gate hushes background hiss between phrases. Trim and fades apply to your saved file.</p></details>
+ <div class="row"><label>Room <select id="rv2"></select></label><label><input type="checkbox" id="cp2" checked> Compression</label><label><input type="checkbox" id="mir" checked> Mirror video</label><label>Look <select id="look"><option value="none">Natural</option><option value="sepia(.5) saturate(1.3)">Warm</option><option value="grayscale(1) contrast(1.1)">Black &amp; white</option><option value="hue-rotate(290deg) saturate(1.6)">Neon</option></select></label><label><input type="checkbox" id="lyon" checked> Lyrics</label><label><input type="checkbox" id="loop"> Loop</label><label>Format <select id="ar"><option value="640x360">Landscape</option><option value="540x960">Vertical (Reels, TikTok)</option><option value="640x640">Square</option></select></label></div>
+ <div class="row"><input id="cap" placeholder="Caption on the video (song, your name)" style="flex:1;min-width:180px;font:inherit;background:rgba(0,0,0,.25);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:8px 12px"></div>
+ <div class="row"><button class="hot" id="sv">Save video</button><button id="sa">Save audio (WAV)</button><button id="sv2">Voice only</button><button id="sm">Backing track</button><button id="undo" disabled>Undo re-record</button><button id="retake">Start over</button></div>
+</section>
+
+<details class="card" id="lydet" style="margin-top:14px" hidden><summary style="cursor:pointer">Lyrics (optional)</summary><p style="margin:8px 0">Paste plain lyrics (spread evenly over the song) or LRC lines like [01:23.40] text for exact timing. They show while you sing and in the saved video.</p><textarea id="lyt" rows="6" style="width:100%;font:inherit;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:8px"></textarea></details>
+<dialog id="dlg"><h2>How this works</h2>
+ <ol><li><b>Headphones on.</b> Wired is best.</li><li><b>Pick a song.</b> Upload an instrumental or share a tab.</li><li><b>Hit record.</b> Sing for up to 5 minutes.</li><li><b>Fix it, save it.</b> Re-record any part, then download.</li></ol>
+ <p>Everything stays on your device. Nothing is uploaded.</p><p><b>Shortcuts</b> on the edit screen: Space plays, ← and → jump 5 s, L loops, O compares with your original voice, [ and ] set the trim.</p><button class="hot" id="ok">Got it</button></dialog>
+
+<script>
+const $=s=>document.querySelector(s),PRE={Dry:[0,0],Bedroom:[.2,1.2],Bathroom:[.38,2.2],Hall:[.5,3.6]};
+let ctx,music,tabS=null,mic=null,voice=null,camURL=null,mon=[],playing=false,startPos=0,t0=0,nodes=[],G={},pk={},busy=false,stopFn=null,meterOn=false,an,undo=[],recOn=false,recT0=0,recFrom=0,LYc={k:'',a:[]},KEY=0,VP=0,SC=new WeakMap();
+const A=()=>ctx||(ctx=new(window.AudioContext||window.webkitAudioContext)());
+const say=t=>$('#msg').textContent=t||'';
+const dec=async b=>ctx.decodeAudioData(await b.arrayBuffer());
+const fmt=s=>Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0');
+const total=()=>Math.max(music.duration,voice.duration+$('#off').value/1000);
+const pos=()=>playing?Math.min(total(),startPos+ctx.currentTime-t0):startPos;
+function go(n){['p1','p2','p3'].forEach((id,i)=>$('#'+id).hidden=i!==n-1);[...$('#steps').children].forEach((li,i)=>li.toggleAttribute('aria-current',i===n-1));$('#lydet').hidden=n===1;if(n===3)loop()}
+['rv1','rv2'].forEach(id=>{$('#'+id).innerHTML=Object.keys(PRE).map(k=>`<option${k==='Bedroom'?' selected':''}>${k}</option>`).join('')});
+function imp(c,sec){const n=Math.ceil(c.sampleRate*sec),b=c.createBuffer(2,n,c.sampleRate);for(let ch=0;ch<2;ch++){const d=b.getChannelData(ch);for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/n,3)}return b}
+function chain(c,src,dest,p,comp,amt=1){let n=src;if(comp){const k=c.createDynamicsCompressor();k.threshold.value=-30;k.ratio.value=4;n.connect(k);n=k}
+ n.connect(dest);const [mix,sec]=PRE[p];if(mix){const cv=c.createConvolver();cv.buffer=imp(c,sec);const w=c.createGain();w.gain.value=mix*1.4*amt;n.connect(cv);cv.connect(w);w.connect(dest)}}
+function mixGraph(c,dest0,p){const lm=c.createDynamicsCompressor();lm.threshold.value=-3;lm.knee.value=0;lm.ratio.value=20;lm.attack.value=.003;lm.connect(dest0);const fd=c.createGain();fd.connect(lm);const dest=fd;if(c===ctx){const a=c.createAnalyser();a.fftSize=256;lm.connect(a);G.an=a}const off=$('#off').value/1000,mg=c.createGain(),vg=c.createGain();mg.gain.value=$('#mv').value;vg.gain.value=$('#vv').value;
+ if(c===ctx){G.mg=mg;G.vg=vg}
+ const ms=c.createBufferSource();ms.buffer=sh(music,KEY);ms.connect(mg);mg.connect(dest);
+ const vs=c.createBufferSource();vs.buffer=BYP?voice:vb();const bs=c.createBiquadFilter();bs.type='lowshelf';bs.frequency.value=220;bs.gain.value=BYP?0:$('#bs').value;const tn=c.createBiquadFilter();tn.type='highshelf';tn.frequency.value=3500;tn.gain.value=BYP?0:$('#br').value;vs.connect(bs);bs.connect(tn);chain(c,tn,vg,BYP?'Dry':$('#rv2').value,!BYP&&$('#cp2').checked,$('#rva').value);
+ const th=BYP?0:+$('#dbl').value;if(th){const dd=c.createDelay(.1),dg=c.createGain(),pn=c.createStereoPanner?c.createStereoPanner():null;dd.delayTime.value=.024;dg.gain.value=th;tn.connect(dd);dd.connect(dg);if(pn){pn.pan.value=.8;dg.connect(pn);pn.connect(vg)}else dg.connect(vg)}
+ const e=BYP?0:+$('#ec').value;if(e){const dl=c.createDelay(1),fb=c.createGain(),ew=c.createGain();dl.delayTime.value=.3;fb.gain.value=.35;ew.gain.value=e;tn.connect(dl);dl.connect(fb);fb.connect(dl);dl.connect(ew);ew.connect(vg)}vg.connect(dest);
+ const w=c.currentTime+(c===ctx?.12:0),vo=p-off;ms.start(w,p);{const fi=+$('#fi').value,fo=+$('#fo').value,len=TE()-p,f=fd.gain,st=fi&&p<=TS()+.01;f.setValueAtTime(st?0:1,w);if(st)f.linearRampToValueAtTime(1,w+fi);if(fo&&len>fo){f.setValueAtTime(1,w+len-fo);f.linearRampToValueAtTime(0,w+len)}}vo>=0?vs.start(w,vo):vs.start(w-vo,0);return [ms,vs,mg,vg]}
+
+// --- song picking
+async function loadFile(f){if(!f)return;A();try{music=await dec(f);tabS=null;FREE=false;$('#sname').textContent=f.name;$('#keyrow').hidden=false;setKey(0);$('#shint').textContent=fmt(music.duration)+' long. Sing along with the backing track.';voice=null;go(2);say('')}catch{say('That file couldn’t be read as audio. Try an MP3 or WAV.')}}
+$('#file').onchange=e=>loadFile(e.target.files[0]);
+const dz=$('#drop');dz.ondragover=e=>{e.preventDefault();dz.classList.add('over')};dz.ondragleave=()=>dz.classList.remove('over');dz.ondrop=e=>{e.preventDefault();dz.classList.remove('over');loadFile(e.dataTransfer.files[0])};
+if(!navigator.mediaDevices||!navigator.mediaDevices.getDisplayMedia)$('#tab').hidden=true;
+$('#tab').onclick=async()=>{try{const s=await navigator.mediaDevices.getDisplayMedia({video:true,audio:true});
+ if(!s.getAudioTracks().length){s.getTracks().forEach(t=>t.stop());say('That share had no sound. Pick a browser tab and tick “Share tab audio”.');return}
+ A();tabS=s;music=null;voice=null;FREE=false;$('#sname').textContent='Tab audio';$('#keyrow').hidden=true;setKey(0);$('#shint').textContent='When the count-in ends, press play in the shared tab.';go(2);say('')
+ }catch{say('Tab sharing was cancelled or is blocked here. Open this page in its own tab, or upload a file.')}};
+$('#back').onclick=()=>{stopMeter();go(1)};
+
+// --- mic test
+async function getMic(video){if(mic&&(!video||mic.getVideoTracks().length))return mic;if(mic)mic.getTracks().forEach(t=>t.stop());
+ mic=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false},video:video?{facingMode:'user'}:false});return mic}
+let RP=0,FREE=false;
+function pcmRec(src){const sp=ctx.createScriptProcessor(4096,1,1),z=ctx.createGain(),bufs=[];let n=0;RP=0;z.gain.value=0;
+ sp.onaudioprocess=e=>{const d=e.inputBuffer.getChannelData(0);bufs.push(new Float32Array(d));n+=d.length;for(let i=0;i<d.length;i+=4){const v=Math.abs(d[i]);if(v>RP)RP=v}};
+ src.connect(sp);sp.connect(z);z.connect(ctx.destination);
+ return{stop(lead){try{src.disconnect(sp)}catch{}try{sp.disconnect();z.disconnect()}catch{}sp.onaudioprocess=null;const sr=ctx.sampleRate,k0=Math.min(n-1,Math.round(lead*sr)),b=ctx.createBuffer(1,Math.max(1,n-k0),sr),o=b.getChannelData(0);let k=-k0;for(const x of bufs){if(k+x.length>0)o.set(k<0?x.subarray(-k):x,Math.max(0,k));k+=x.length}return b}}}
+$('#free').onclick=()=>{A();music=null;tabS=null;voice=null;FREE=true;$('#sname').textContent='Voice only';$('#shint').textContent='No backing track. Hit record, speak or sing, and press Stop when you’re done.';$('#keyrow').hidden=true;setKey(0);go(2);say('')};
+function stopMeter(){meterOn=false;$('#test').textContent='Test mic';$('#lvl').style.width='0';$('#note').textContent='–'}
+function meter(src){meterOn=true;an=ctx.createAnalyser();an.fftSize=2048;src.connect(an);const d=new Float32Array(2048),N='C C# D D# E F F# G G# A A# B'.split(' ');let k=0;(function f(){if(!meterOn)return;an.getFloatTimeDomainData(d);let m=0,e=0;for(let i=0;i<2048;i++){const v=d[i];m=Math.max(m,Math.abs(v));e+=v*v}$('#lvl').style.width=Math.min(100,m*150)+'%';
+ if(k++%3===0){let nt='–';if(e/2048>2e-4){let b=0,bl=0;const lo=Math.floor(ctx.sampleRate/1000),hi=Math.floor(ctx.sampleRate/80);for(let l=lo;l<hi;l++){let s=0;for(let i=0;i<1024;i+=2)s+=d[i]*d[i+l];if(s>b){b=s;bl=l}}if(bl){const mi=Math.round(69+12*Math.log2(ctx.sampleRate/bl/440));nt=N[(mi%12+12)%12]+(Math.floor(mi/12)-1)}}$('#note').textContent=nt}
+ if(recOn){const el=ctx.currentTime-recT0;$('#msg').textContent='Recording '+fmt(Math.max(0,el))+(el>3&&RP<.004?'. No mic signal yet. Check your input device.':'');const q=lyr(recFrom+ctx.currentTime-recT0,music?music.duration:240);$('#l1').textContent=q[0];$('#l2').textContent=q[1]}
+ requestAnimationFrame(f)})()}
+$('#test').onclick=async()=>{if(meterOn)return stopMeter();
+ try{await getMic(false);A();await ctx.resume()}catch{say('Microphone access was blocked. Allow it in your browser’s address bar and try again.');return}
+ meter(ctx.createMediaStreamSource(new MediaStream(mic.getAudioTracks())));$('#test').textContent='Stop test';say('Say something. The bar should move without hitting the end.');
+ };
+
+// --- recording (full take, or re-record from position `from`)
+function take(from){return take0(from).catch(e=>{busy=false;recOn=false;stopMeter();$('#stop').hidden=true;$('#rec').hidden=false;$('#count').hidden=true;say('Recording hit a problem: '+(e&&e.message||e))})}
+async function take0(from){if(busy)return;
+ if(tabS&&from==null&&tabS.getAudioTracks()[0].readyState!=='live'){say('Tab sharing stopped. Share the tab again.');tabS=null;go(1);return}
+ busy=true;
+ try{A();await ctx.resume();stopMeter();await getMic(from==null&&$('#cam').checked)}catch{say('Microphone access was blocked. Allow it and try again.');busy=false;return}
+ halt();if(from!=null)go(2);if(music&&KEY){say('Shifting key…');await new Promise(r=>setTimeout(r,40));sh(music,KEY)}
+ say('');const ov=$('#count');ov.hidden=false;for(const n of [3,2,1]){ov.textContent=n;await new Promise(r=>setTimeout(r,800))}ov.hidden=true;
+ const aud=new MediaStream(mic.getAudioTracks());
+ let cr=null,cch=[],tr=null,tch=[];
+ if(from==null&&mic.getVideoTracks().length){cr=new MediaRecorder(new MediaStream(mic.getVideoTracks()));cr.ondataavailable=e=>cch.push(e.data)}
+ if(from==null&&tabS){tr=new MediaRecorder(new MediaStream(tabS.getAudioTracks()));tr.ondataavailable=e=>tch.push(e.data)}
+ const h=$('#hear').value,src=ctx.createMediaStreamSource(aud),vg=ctx.createGain();vg.gain.value=h==='music'?0:1;chain(ctx,src,vg,$('#rv1').value,$('#cp1').checked);vg.connect(ctx.destination);mon=[src,vg];recFrom=from||0;recT0=ctx.currentTime+.05;recOn=true;meter(src);
+ let ms=null;
+ if(music){ms=ctx.createBufferSource();ms.buffer=sh(music,KEY);const g=ctx.createGain();g.gain.value=h==='voice'?0:1;ms.connect(g);g.connect(ctx.destination);ms.start(ctx.currentTime+.05,from||0);mon.push(ms,g)}
+ const pr=pcmRec(src);cr&&cr.start();tr&&tr.start();
+ $('#rec').hidden=true;$('#stop').hidden=false;say(from!=null?'Re-recording from '+fmt(from)+'…':tabS?'Recording. Press play in the shared tab now.':'Recording. Sing it out.');
+ const done=new Promise(r=>stopFn=r);if(ms)ms.onended=()=>stopFn();const lim=setTimeout(()=>stopFn(),300000);await done;clearTimeout(lim);stopFn=null;const pb=pr.stop(ms?0.05:0);
+ mon.forEach(n=>{try{n.stop&&n.stop()}catch{}try{n.disconnect()}catch{}});mon=[];
+ $('#stop').hidden=true;$('#rec').hidden=false;recOn=false;stopMeter();$('#l1').textContent=$('#l2').textContent='';say('Mixing…');
+ await Promise.all([cr,tr].map(r=>r?new Promise(res=>{r.onstop=res;r.stop()}):0));
+ if(from==null&&tabS){tabS.getTracks().forEach(t=>t.stop());tabS=null}
+ try{const nb=pb;if(RP<.003){say('I didn’t hear anything from your mic. Check the browser’s mic permission and your input device, then try again.');busy=false;return}if(from!=null)undo.push(voice);voice=from==null?nb:splice(voice,nb,from);if(tch.length)music=await dec(new Blob(tch));if(!music)music=ctx.createBuffer(1,Math.max(1,voice.length),voice.sampleRate)}
+ catch{say('That take couldn’t be processed. Please try again.');busy=false;return}
+ if(cch.length){if(camURL)URL.revokeObjectURL(camURL);camURL=URL.createObjectURL(new Blob(cch,{type:'video/webm'}));$('#vid').src=camURL}else if(from==null){camURL=null;$('#vid').removeAttribute('src')}
+ busy=false;startPos=from||0;pk={m:peaks(music),v:peaks(voice)};if(from==null){undo=[];const lat=Math.round(((ctx.baseLatency||0)+(ctx.outputLatency||0))*200)*5;$('#off').value=-lat;$('#off').oninput({target:$('#off')});$('#vv').value=Math.min(3,Math.max(.5,.8/rawPeak(voice)));$('#vv').oninput({target:$('#vv')});{const t=total().toFixed(1);$('#ts').max=$('#te').max=t;$('#ts').value=0;$('#te').value=t;$('#tso').textContent='0:00';$('#teo').textContent=fmt(+t)}}
+ $('#undo').disabled=!undo.length;go(3);say(from==null?'Nice. I auto-leveled your voice and corrected for device delay. Drag the waveform to scrub.':'Re-recorded. Undo is there if the old take was better.')}
+$('#rec').onclick=()=>take(null);$('#stop').onclick=()=>stopFn&&stopFn();
+function splice(o,n,t){const sr=o.sampleRate,a=Math.round(t*sr),nl=n.length,len=Math.max(o.length,a+nl),out=ctx.createBuffer(1,len,sr),d=out.getChannelData(0),od=o.getChannelData(0),nd=n.getChannelData(0),f=Math.min(480,nl>>1);
+ for(let i=0;i<o.length;i++)d[i]=od[i];
+ for(let i=0;i<nl;i++){let g=1;if(i<f)g=i/f;else if(nl-i<f)g=(nl-i)/f;d[a+i]=(a+i<o.length?od[a+i]*(1-g):0)+nd[i]*g}return out}
+const rawPeak=b=>{const d=b.getChannelData(0);let m=.01;for(let i=0;i<d.length;i+=3)m=Math.max(m,Math.abs(d[i]));return m};
+function peaks(b,n=700){const d=b.getChannelData(0),s=Math.max(1,Math.floor(d.length/n)),p=[];let mx=.001;for(let i=0;i<n;i++){let m=0;for(let j=i*s;j<Math.min(d.length,(i+1)*s);j+=4)m=Math.max(m,Math.abs(d[j]));p.push(m);mx=Math.max(mx,m)}return p.map(v=>v/mx)}
+
+// --- playback & editor
+// pitch shift: WSOLA time-stretch by r, then resample by r (pitch x r, same length)
+function shift(b,semi){const r=Math.pow(2,semi/12),W=2048,H=1024,S=384,n=b.length,nc=b.numberOfChannels,Ha=H/r,L=Math.ceil(n*r)+2*W,x=[];for(let c=0;c<nc;c++)x.push(b.getChannelData(c));
+ const w=new Float32Array(W),y=x.map(()=>new Float32Array(L)),g=x[0],F=Math.floor((n-W-S)/Ha);for(let i=0;i<W;i++)w[i]=.5-.5*Math.cos(2*Math.PI*i/W);
+ let prev=0;for(let k=0;k<F;k++){let p=Math.round(k*Ha);if(k){const ref=prev+H;let best=-1e30,bd=0;for(let d=-S;d<=S;d+=4){const q=p+d;if(q<0||q+W>=n||ref+512>=n)continue;let s=0;for(let i=0;i<512;i+=4)s+=g[ref+i]*g[q+i];if(s>best){best=s;bd=d}}p+=bd}
+  p=Math.max(0,Math.min(n-W,p));prev=p;const o=k*H;for(let c=0;c<nc;c++){const xs=x[c],ys=y[c];for(let i=0;i<W;i++)ys[o+i]+=w[i]*xs[p+i]}}
+ const out=ctx.createBuffer(nc,n,b.sampleRate);for(let c=0;c<nc;c++){const o=out.getChannelData(c),s=y[c];for(let i=0;i<n;i++){const t=i*r,a=t|0,f=t-a;o[i]=s[a]*(1-f)+s[a+1]*f}}return out}
+const cc=(b,k,f)=>{let m=SC.get(b);if(!m)SC.set(b,m={});return m[k]||(m[k]=f())};
+const sh=(b,s)=>s?cc(b,s,()=>shift(b,s)):b;
+function gate(b,g){const th=g*.004,sr=b.sampleRate,a=Math.exp(-1/(sr*.005)),r=Math.exp(-1/(sr*.12)),o=ctx.createBuffer(b.numberOfChannels,b.length,sr);for(let c=0;c<b.numberOfChannels;c++){const d=b.getChannelData(c),t=o.getChannelData(c);let e=0,gn=0;for(let i=0;i<d.length;i++){const v=Math.abs(d[i]);e=v>e?v:e*r;const tg=e>th?1:0;gn+=(1-(tg>gn?a:r))*(tg-gn);t[i]=d[i]*gn}}return o}
+const vb=()=>{const g=+$('#gt').value;return sh(g?cc(voice,'g'+g,()=>gate(voice,g)):voice,VP)};
+const TS=()=>+$('#ts').value,TE=()=>Math.min(+$('#te').value,total());
+$('#ts').oninput=$('#te').oninput=e=>{const s=$('#ts'),t=$('#te');if(+s.value>+t.value-1){if(e.target===s)s.value=+t.value-1;else t.value=+s.value+1}$('#tso').textContent=fmt(+s.value);$('#teo').textContent=fmt(+t.value)};
+const VP_={Natural:{rv:'Bedroom',rva:1,ec:0,br:0,bs:0,dbl:0,vp:0,gt:0},Radio:{rv:'Dry',rva:1,ec:0,br:4,bs:-4,dbl:0,vp:0,gt:3},'Pop star':{rv:'Hall',rva:.8,ec:.12,br:3,bs:2,dbl:.35,vp:0,gt:0},'Lo-fi':{rv:'Bathroom',rva:.6,ec:.22,br:-6,bs:3,dbl:0,vp:0,gt:0},Stadium:{rv:'Hall',rva:1.5,ec:.3,br:2,bs:1,dbl:.2,vp:0,gt:0},Chipmunk:{rv:'Bedroom',rva:.5,ec:0,br:4,bs:-3,dbl:0,vp:7,gt:0},Deep:{rv:'Bathroom',rva:.6,ec:0,br:-3,bs:5,dbl:.15,vp:-5,gt:0}};
+function applyPre(k){const p=VP_[k];$('#rv2').value=p.rv;$('#cp2').checked=true;for(const id of ['rva','ec','br','bs','dbl','gt']){const e=$('#'+id);e.value=p[id];e.dispatchEvent(new Event('input'))}$('#vp3').value=p.vp;$('#vp3').dispatchEvent(new Event('input'));prepRedo().then(()=>say(k+' preset applied. Tweak anything below.'))}
+Object.keys(VP_).forEach(k=>{const b=document.createElement('button');b.textContent=k;b.onclick=()=>applyPre(k);$('#chips').appendChild(b)});
+const sgn=v=>(v>0?'+':v<0?'−':'±')+Math.abs(v)+' st';
+function setKey(v){KEY=+v;['key2','key3'].forEach(i=>$('#'+i).value=v);['keyo2','keyo3'].forEach(i=>$('#'+i).textContent=sgn(+v))}
+$('#key2').oninput=$('#key3').oninput=e=>setKey(e.target.value);
+$('#vp3').oninput=e=>{VP=+e.target.value;$('#vpo3').textContent=sgn(VP)};
+async function prepRedo(){const was=playing;halt();say('Shifting pitch…');await new Promise(r=>setTimeout(r,40));sh(music,KEY);vb();say('');if(was)play()}
+$('#key3').addEventListener('change',prepRedo);$('#vp3').addEventListener('change',prepRedo);
+function lines(dur){const t=$('#lyt').value.trim(),k=t+'|'+Math.round(dur);if(LYc.k===k)return LYc.a;const ls=t.split(/\n+/).map(s=>s.trim()).filter(Boolean),lrc=ls.some(s=>/^\[\d+:\d+/.test(s));let a=[];
+ if(lrc){for(const s of ls){const m=s.match(/^((?:\[\d+:\d+(?:\.\d+)?\])+)(.*)$/);if(m)for(const x of m[1].match(/\[[^\]]+\]/g)){const [mm,ss]=x.slice(1,-1).split(':');a.push({t:+mm*60+ +ss,s:m[2].trim()})}}a.sort((x,y)=>x.t-y.t)}
+ else a=ls.map((s,i)=>({t:i/ls.length*dur*.92,s}));LYc={k,a};return a}
+function lyr(t,dur){const a=lines(dur);let i=-1;while(i+1<a.length&&a[i+1].t<=t)i++;return [i>=0?a[i].s:'',a[i+1]?a[i+1].s:'']}
+function play(){A();ctx.resume();halt();if(startPos<TS()||startPos>=TE()-.05)startPos=TS();nodes=mixGraph(ctx,ctx.destination,startPos);t0=ctx.currentTime+.12;playing=true;vsync();$('#play').textContent='Pause'}
+function vsync(){const v=$('#vid');if(camURL){v.currentTime=Math.max(0,startPos-$('#off').value/1000);v.play().catch(()=>{})}}
+function halt(){if(playing)startPos=pos();nodes.forEach(n=>{try{n.stop&&n.stop()}catch{}try{n.disconnect()}catch{}});nodes=[];playing=false;$('#vid').pause();$('#play').textContent='Play'}
+$('#play').onclick=()=>playing?halt():play();
+const redo=()=>{if(playing){halt();play()}};
+$('#off').addEventListener('change',redo);$('#rv2').addEventListener('change',redo);$('#cp2').addEventListener('change',redo);
+$('#vv').oninput=e=>{$('#vvo').textContent=Math.round(e.target.value*100)+'%';G.vg&&playing&&(G.vg.gain.value=e.target.value)};
+$('#mv').oninput=e=>{$('#mvo').textContent=Math.round(e.target.value*100)+'%';G.mg&&playing&&(G.mg.gain.value=e.target.value)};
+$('#off').oninput=e=>$('#offo').textContent=e.target.value+' ms';
+$('#ec').oninput=e=>$('#eco').textContent=Math.round(e.target.value*100)+'%';$('#br').oninput=e=>$('#bro').textContent=e.target.value+' dB';['ec','br','bs','rva','dbl','fi','fo'].forEach(i=>$('#'+i).addEventListener('change',redo));
+$('#gt').addEventListener('change',prepRedo);
+const F={bs:v=>v+' dB',rva:v=>Math.round(v*100)+'%',dbl:v=>Math.round(v*100)+'%',gt:v=>+v?v:'Off',fi:v=>v+' s',fo:v=>v+' s'};
+Object.keys(F).forEach(k=>{const e=$('#'+k);e.addEventListener('input',()=>$('#'+k+'o').textContent=F[k](e.value))});
+const wf=$('#wf');let drag=false;
+function seek(e){const r=wf.getBoundingClientRect(),was=playing;halt();startPos=Math.max(0,Math.min(1,(e.clientX-r.left)/r.width))*total();if(was)play()}
+wf.onpointerdown=e=>{drag=true;wf.setPointerCapture(e.pointerId);seek(e)};wf.onpointermove=e=>{if(drag&&!playing)seek(e)};wf.onpointerup=()=>drag=false;
+$('#rr').onclick=()=>{halt();take(startPos)};$('#rr3').onclick=()=>{halt();take(Math.max(0,startPos-3))};
+function loop(){if($('#p3').hidden)return;frame();requestAnimationFrame(loop)}
+function frame(){
+ if(playing&&pos()>=TE()){halt();if($('#loop').checked&&!$('#sv').disabled){startPos=TS();play()}else startPos=TE()}
+ const cs=getComputedStyle(document.documentElement),hot=cs.getPropertyValue('--hot'),mute=cs.getPropertyValue('--mute'),T=total(),off=$('#off').value/1000;
+ const c=$('#cv'),g=c.getContext('2d'),v=$('#vid');g.fillStyle='#070914';g.fillRect(0,0,c.width,c.height);
+ if(camURL&&v.readyState>1){g.save();g.filter=$('#look').value;if($('#mir').checked){g.translate(c.width,0);g.scale(-1,1)}const w=c.height*v.videoWidth/v.videoHeight;g.drawImage(v,(c.width-w)/2,0,w,c.height);g.restore()}
+ else{const gr=g.createLinearGradient(0,0,c.width,c.height);gr.addColorStop(0,'#0d1233');gr.addColorStop(.6,'#1f2a6e');gr.addColorStop(1,'#8a4b3c');g.fillStyle=gr;g.fillRect(0,0,c.width,c.height);
+  if(G.an&&playing){const f=new Uint8Array(128);G.an.getByteFrequencyData(f);g.fillStyle='rgba(127,209,255,.9)';for(let i=0;i<48;i++){const h=f[i+2]/255*c.height*.55+4;g.fillRect(c.width*.06+i*(c.width*.88/48),c.height/2-h/2,c.width*.88/48*.65,h)}}
+  else{g.fillStyle='#fff';g.font='800 40px Syne,sans-serif';g.textAlign='center';g.fillText('3AM Karaoke',c.width/2,c.height/2+12)}}
+ if($('#lyon').checked&&$('#lyt').value.trim()){const q=lyr(pos(),music.duration),W=c.width;g.textAlign='center';g.shadowColor='#000';g.shadowBlur=8;const fit=(s,y,sz,col)=>{g.fillStyle=col;let z=sz;g.font='800 '+z+'px sans-serif';while(g.measureText(s).width>W-30&&z>12){z-=2;g.font='800 '+z+'px sans-serif'}g.fillText(s,W/2,y)};fit(q[0],c.height-62,30,'#fff');fit(q[1],c.height-24,20,'rgba(255,255,255,.65)');g.shadowBlur=0}
+ const cp=$('#cap').value.trim();if(cp){g.save();g.textAlign='center';g.shadowColor='#000';g.shadowBlur=8;g.fillStyle='#fff';let z=26;g.font='700 '+z+'px Syne,sans-serif';while(g.measureText(cp).width>c.width-30&&z>12){z-=2;g.font='700 '+z+'px Syne,sans-serif'}g.fillText(cp,c.width/2,40);g.restore()}
+ const W0=wf.getBoundingClientRect().width,dpr=devicePixelRatio||1;if(wf.width!==Math.round(W0*dpr)){wf.width=Math.round(W0*dpr);wf.height=Math.round(92*dpr)}
+ const x=wf.getContext('2d'),W=wf.width,H=wf.height;x.clearRect(0,0,W,H);
+ const bars=(p,dur,s,col)=>{x.fillStyle=col;const n=p.length,bw=Math.max(1,W*dur/T/n);for(let i=0;i<n;i++){const h=Math.max(1,p[i]*H*.9);x.fillRect((s+i/n*dur)/T*W,(H-h)/2,bw*.8,h)}};
+ x.globalAlpha=.45;bars(pk.m,music.duration,0,mute);x.globalAlpha=.95;bars(pk.v,voice.duration,off,hot);x.globalAlpha=1;
+ x.fillStyle='rgba(0,0,0,.55)';x.fillRect(0,0,TS()/T*W,H);x.fillRect(TE()/T*W,0,W,H);
+ x.fillStyle=cs.getPropertyValue('--ink');x.fillRect(pos()/T*W,0,2*dpr,H);
+ $('#time').textContent=fmt(pos())+' / '+fmt(T)}
+
+// --- saving
+const dl=(b,n)=>{const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=n;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000)};
+function enc(b){const n=b.length,c=b.numberOfChannels,buf=new ArrayBuffer(44+n*c*2),v=new DataView(buf),w=(o,s)=>[...s].forEach((ch,i)=>v.setUint8(o+i,ch.charCodeAt(0)));
+ w(0,'RIFF');v.setUint32(4,36+n*c*2,true);w(8,'WAVEfmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,c,true);v.setUint32(24,b.sampleRate,true);v.setUint32(28,b.sampleRate*c*2,true);v.setUint16(32,c*2,true);v.setUint16(34,16,true);w(36,'data');v.setUint32(40,n*c*2,true);
+ const d=[...Array(c).keys()].map(i=>b.getChannelData(i));let o=44;for(let i=0;i<n;i++)for(let k=0;k<c;k++){const s=Math.max(-1,Math.min(1,d[k][i]));v.setInt16(o,s<0?s*32768:s*32767,true);o+=2}return new Blob([buf],{type:'audio/wav'})}
+$('#sa').onclick=async()=>{halt();say('Rendering audio…');const oc=new OfflineAudioContext(2,Math.ceil((TE()-TS()+2.5)*44100),44100);mixGraph(oc,oc.destination,TS());dl(enc(await oc.startRendering()),'3am-karaoke.wav');say('Saved. Check your downloads.')};
+$('#sv').onclick=async()=>{BYP=false;$('#ab').textContent='Hear original';halt();A();await ctx.resume();startPos=TS();
+ const d=ctx.createMediaStreamDestination(),mime=['video/mp4','video/webm;codecs=vp9,opus','video/webm'].find(m=>MediaRecorder.isTypeSupported(m))||'',
+ r=new MediaRecorder(new MediaStream([...$('#cv').captureStream(30).getVideoTracks(),...d.stream.getAudioTracks()]),mime?{mimeType:mime}:{}),ch=[];
+ r.ondataavailable=e=>ch.push(e.data);nodes=mixGraph(ctx,d,TS());t0=ctx.currentTime+.12;playing=true;vsync();r.start();
+ $('#sv').disabled=true;say('Rendering video at normal speed. Keep this tab open for '+fmt(TE()-TS())+'.');
+ setTimeout(()=>{r.onstop=()=>{dl(new Blob(ch,{type:mime||'video/webm'}),'3am-karaoke.'+(mime.startsWith('video/mp4')?'mp4':'webm'));halt();startPos=TS();$('#sv').disabled=false;say('Saved. Check your downloads.')};r.stop()},(TE()-TS()+.4)*1000)};
+let BYP=false;
+const norm=b=>{let m=.001;for(let c=0;c<b.numberOfChannels;c++){const d=b.getChannelData(c);for(let i=0;i<d.length;i+=2)m=Math.max(m,Math.abs(d[i]))}const k=Math.min(4,.9/m);for(let c=0;c<b.numberOfChannels;c++){const d=b.getChannelData(c);for(let i=0;i<d.length;i++)d[i]*=k}return b};
+async function stem(w){BYP=false;$('#ab').textContent='Hear original';halt();const k=w==='v'?'#mv':w==='m'?'#vv':null,o=k&&$(k).value;say('Rendering audio…');let oc;try{if(k)$(k).value=0;oc=new OfflineAudioContext(2,Math.ceil((TE()-TS()+2.5)*44100),44100);mixGraph(oc,oc.destination,TS())}finally{if(k)$(k).value=o}dl(enc(norm(await oc.startRendering())),w==='v'?'voice-only.wav':w==='m'?'backing-track.wav':'3am-karaoke.wav');say('Saved. Check your downloads.')}
+$('#sa').onclick=()=>stem('x');$('#sv2').onclick=()=>stem('v');$('#sm').onclick=()=>stem('m');
+$('#ab').onclick=()=>{BYP=!BYP;$('#ab').textContent=BYP?'Back to edited':'Hear original';redo();say(BYP?'Playing your raw, unedited voice.':'')};
+$('#ts1').onclick=()=>{$('#ts').value=Math.min(pos(),TE()-1).toFixed(1);$('#ts').oninput({target:$('#ts')})};
+$('#te1').onclick=()=>{$('#te').value=Math.max(pos(),TS()+1).toFixed(1);$('#te').oninput({target:$('#te')})};
+$('#ar').onchange=()=>{const [w,h]=$('#ar').value.split('x'),c=$('#cv');c.width=+w;c.height=+h;c.style.aspectRatio=w+'/'+h;c.style.maxWidth=+h>+w?'320px':'';c.style.margin='0 auto'};
+addEventListener('keydown',e=>{if($('#p3').hidden||/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName))return;const m={KeyL:'#loop',KeyO:'#ab',BracketLeft:'#ts1',BracketRight:'#te1'}[e.code];if(m)$(m).click()});
+$('#retake').onclick=()=>{halt();voice=null;pk={};undo=[];if(FREE)music=null;go(2);say('')};
+$('#undo').onclick=()=>{if(!undo.length)return;halt();voice=undo.pop();pk.v=peaks(voice);$('#undo').disabled=!undo.length};
+
+// --- help
+$('#help').onclick=()=>$('#dlg').showModal();$('#ok').onclick=()=>$('#dlg').close();
+addEventListener('keydown',e=>{if($('#p3').hidden||/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName))return;if(e.code==='ArrowLeft'||e.code==='ArrowRight'){const was=playing;halt();startPos=Math.max(0,Math.min(total(),startPos+(e.code==='ArrowLeft'?-5:5)));if(was)play()}});
+try{if(!localStorage.getItem('bk-seen')){localStorage.setItem('bk-seen','1');$('#dlg').showModal()}}catch{}
+addEventListener('keydown',e=>{if(e.code==='Space'&&!$('#p3').hidden&&!/INPUT|SELECT|BUTTON/.test(document.activeElement.tagName)){e.preventDefault();$('#play').click()}});
+</script></body></html>
